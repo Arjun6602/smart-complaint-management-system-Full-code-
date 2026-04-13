@@ -1,0 +1,2161 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CivicPulse — Smart Complaint System</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   THEME VARIABLES
+═══════════════════════════════════════════ */
+:root {
+  --accent: #00e5ff;
+  --accent2: #ff4d6d;
+  --accent3: #69ff9a;
+  --accent-glow: rgba(0,229,255,0.18);
+  --transition: 0.28s cubic-bezier(.22,1,.36,1);
+}
+
+[data-theme="dark"] {
+  --bg: #080b10;
+  --bg2: #0d1117;
+  --surface: #111520;
+  --surface2: #1a1f2e;
+  --surface3: #222840;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #e8eaf6;
+  --text2: #9ea8c4;
+  --text3: #5a6480;
+  --shadow: 0 8px 48px rgba(0,0,0,0.6);
+  --sidebar-bg: #0a0d16;
+  --overlay: rgba(0,0,0,0.7);
+}
+
+[data-theme="light"] {
+  --bg: #f0f2f8;
+  --bg2: #e8eaf2;
+  --surface: #ffffff;
+  --surface2: #f4f6fc;
+  --surface3: #e8ecf8;
+  --border: rgba(0,0,0,0.08);
+  --border2: rgba(0,0,0,0.14);
+  --text: #0d1117;
+  --text2: #4a5270;
+  --text3: #8892aa;
+  --shadow: 0 8px 48px rgba(0,0,0,0.10);
+  --sidebar-bg: #ffffff;
+  --overlay: rgba(0,0,0,0.4);
+}
+
+/* ═══════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Outfit', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background var(--transition), color var(--transition);
+}
+
+/* Ambient background */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 55% 45% at 15% 15%, rgba(0,229,255,0.06) 0%, transparent 65%),
+    radial-gradient(ellipse 45% 55% at 85% 85%, rgba(255,77,109,0.05) 0%, transparent 65%);
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity var(--transition);
+}
+
+[data-theme="light"] body::before { opacity: 0.5; }
+
+/* ═══════════════════════════════════════════
+   AUTH WRAPPER (login/register only)
+═══════════════════════════════════════════ */
+#authWrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px;
+  position: relative;
+  z-index: 1;
+}
+
+/* ═══════════════════════════════════════════
+   APP LAYOUT (sidebar + content)
+═══════════════════════════════════════════ */
+#appWrapper {
+  display: none;
+  min-height: 100vh;
+  position: relative;
+  z-index: 1;
+}
+
+#appWrapper.active { display: flex; }
+
+/* ── SIDEBAR ── */
+#sidebar {
+  width: 260px;
+  min-height: 100vh;
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  z-index: 100;
+  transform: translateX(0);
+  transition: transform var(--transition), background var(--transition), box-shadow var(--transition);
+  overflow-y: auto;
+}
+
+#sidebar.collapsed { transform: translateX(-260px); }
+
+.sidebar-logo {
+  padding: 28px 24px 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.logo-icon {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--accent), #006eff);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px;
+  flex-shrink: 0;
+  box-shadow: 0 0 16px rgba(0,229,255,0.3);
+}
+
+.logo-text {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.5rem;
+  letter-spacing: 0.06em;
+  color: var(--text);
+  line-height: 1;
+}
+
+.logo-text span { color: var(--accent); }
+
+.sidebar-user {
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.user-avatar {
+  width: 40px; height: 40px;
+  background: linear-gradient(135deg, var(--accent), #006eff);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700;
+  font-size: 1rem;
+  color: #000;
+  margin-bottom: 8px;
+}
+
+.user-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.user-email {
+  font-size: 0.75rem;
+  color: var(--text3);
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-nav {
+  flex: 1;
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nav-label {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text3);
+  padding: 8px 12px 4px;
+  margin-top: 8px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text2);
+  transition: all 0.2s;
+  border: 1px solid transparent;
+  position: relative;
+}
+
+.nav-item:hover {
+  background: var(--surface2);
+  color: var(--text);
+}
+
+.nav-item.active {
+  background: var(--accent-glow);
+  color: var(--accent);
+  border-color: rgba(0,229,255,0.2);
+}
+
+.nav-item .nav-icon {
+  font-size: 1.1rem;
+  width: 22px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.nav-badge {
+  margin-left: auto;
+  background: var(--accent);
+  color: #000;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 20px;
+  min-width: 20px;
+  text-align: center;
+}
+
+.sidebar-bottom {
+  padding: 16px 12px;
+  border-top: 1px solid var(--border);
+}
+
+.logout-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text3);
+  transition: all 0.2s;
+  width: 100%;
+  background: none;
+  border: none;
+  font-family: 'Outfit', sans-serif;
+}
+
+.logout-btn:hover {
+  background: rgba(255,77,109,0.1);
+  color: var(--accent2);
+}
+
+/* ── OVERLAY (mobile) ── */
+#sidebarOverlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: var(--overlay);
+  z-index: 99;
+  backdrop-filter: blur(2px);
+}
+
+#sidebarOverlay.show { display: block; }
+
+/* ── MAIN CONTENT ── */
+#mainContent {
+  flex: 1;
+  margin-left: 260px;
+  min-height: 100vh;
+  transition: margin-left var(--transition);
+  display: flex;
+  flex-direction: column;
+}
+
+#mainContent.full { margin-left: 0; }
+
+/* ── TOP BAR ── */
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 28px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  transition: background var(--transition);
+}
+
+.hamburger {
+  width: 38px; height: 38px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.hamburger:hover { background: var(--surface3); border-color: var(--border2); }
+
+.hamburger span {
+  display: block;
+  width: 16px; height: 2px;
+  background: var(--text);
+  border-radius: 2px;
+  transition: all 0.25s;
+}
+
+.topbar-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.3rem;
+  letter-spacing: 0.06em;
+  color: var(--text);
+  flex: 1;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ── PAGE SECTIONS ── */
+.page-section {
+  display: none;
+  padding: 32px 28px;
+  flex: 1;
+  animation: fadeSlide 0.35s cubic-bezier(.22,1,.36,1) both;
+}
+
+.page-section.active { display: block; }
+
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ═══════════════════════════════════════════
+   AUTH CARDS
+═══════════════════════════════════════════ */
+.auth-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 44px 40px;
+  width: 100%;
+  max-width: 440px;
+  box-shadow: var(--shadow);
+  position: relative;
+  overflow: hidden;
+  transition: background var(--transition);
+}
+
+.auth-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent), #006eff, var(--accent2));
+}
+
+.auth-brand {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 32px;
+}
+
+.auth-card h2 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2.2rem;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+  color: var(--text);
+}
+
+.auth-sub {
+  color: var(--text3);
+  font-size: 0.875rem;
+  margin-bottom: 28px;
+  line-height: 1.5;
+}
+
+/* ═══════════════════════════════════════════
+   FORM ELEMENTS
+═══════════════════════════════════════════ */
+.field { margin-bottom: 18px; }
+
+.field label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 7px;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  padding: 12px 16px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.95rem;
+  transition: border-color 0.2s, box-shadow 0.2s, background var(--transition);
+  outline: none;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(0,229,255,0.12);
+}
+
+.field select option { background: var(--surface2); }
+.field textarea { resize: vertical; min-height: 120px; }
+
+/* Photo Upload */
+.photo-upload-area {
+  border: 2px dashed var(--border2);
+  border-radius: 12px;
+  padding: 24px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--transition), background var(--transition);
+  background: var(--surface2);
+}
+.photo-upload-area:hover,
+.photo-upload-area.drag-over {
+  border-color: var(--accent);
+  background: rgba(0,229,255,0.05);
+}
+.photo-upload-inner { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.photo-upload-inner p { color: var(--text2); font-size: 0.85rem; margin: 0; }
+
+.photo-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.photo-thumb {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  aspect-ratio: 1;
+  background: var(--surface3);
+  border: 1px solid var(--border);
+}
+.photo-thumb img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.photo-thumb .remove-photo {
+  position: absolute;
+  top: 4px; right: 4px;
+  width: 20px; height: 20px;
+  background: rgba(255,77,109,0.85);
+  color: #fff;
+  border: none;
+  border-radius: 50%;
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700;
+  padding: 0;
+  transition: background 0.2s;
+}
+.photo-thumb .remove-photo:hover { background: var(--accent2); }
+.photo-count-badge {
+  display: inline-block;
+  background: var(--accent);
+  color: #000;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border-radius: 20px;
+  padding: 2px 10px;
+  margin-top: 6px;
+}
+
+/* ═══════════════════════════════════════════
+   BUTTONS
+═══════════════════════════════════════════ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 12px 22px;
+  border: none;
+  border-radius: 10px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.22s;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent) 0%, #006eff 100%);
+  color: #000;
+  box-shadow: 0 4px 20px rgba(0,229,255,0.28);
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 28px rgba(0,229,255,0.38);
+}
+
+.btn-ghost {
+  background: var(--surface2);
+  color: var(--text2);
+  border: 1px solid var(--border);
+}
+
+.btn-ghost:hover { color: var(--text); border-color: var(--border2); background: var(--surface3); }
+
+.btn-danger {
+  background: rgba(255,77,109,0.12);
+  color: var(--accent2);
+  border: 1px solid rgba(255,77,109,0.2);
+}
+
+.btn-danger:hover { background: rgba(255,77,109,0.2); }
+
+.btn-full { width: 100%; }
+
+.link-row {
+  margin-top: 20px;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--text3);
+}
+
+.link-row a {
+  color: var(--accent);
+  cursor: pointer;
+  font-weight: 600;
+  text-decoration: none;
+  transition: opacity 0.2s;
+}
+
+.link-row a:hover { opacity: 0.75; }
+
+/* ═══════════════════════════════════════════
+   ALERTS
+═══════════════════════════════════════════ */
+.alert {
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  margin-bottom: 16px;
+  display: none;
+  line-height: 1.4;
+}
+
+.alert-success { background: rgba(105,255,154,0.1); color: var(--accent3); border: 1px solid rgba(105,255,154,0.2); }
+.alert-error { background: rgba(255,77,109,0.1); color: var(--accent2); border: 1px solid rgba(255,77,109,0.2); }
+.alert-info { background: rgba(0,229,255,0.1); color: var(--accent); border: 1px solid rgba(0,229,255,0.2); }
+.alert.show { display: block; animation: fadeSlide 0.3s both; }
+
+/* ═══════════════════════════════════════════
+   STAT CARDS
+═══════════════════════════════════════════ */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px 20px;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s, background var(--transition);
+}
+
+.stat-card:hover { transform: translateY(-3px); }
+
+.stat-card::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  border-radius: 16px 16px 0 0;
+}
+
+.stat-card.total::after { background: var(--accent); }
+.stat-card.pending::after { background: #ffc947; }
+.stat-card.resolved::after { background: var(--accent3); }
+.stat-card.rejected::after { background: var(--accent2); }
+
+.stat-num {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2.4rem;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.stat-num.total { color: var(--accent); }
+.stat-num.pending { color: #ffc947; }
+.stat-num.resolved { color: var(--accent3); }
+.stat-num.rejected { color: var(--accent2); }
+
+.stat-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text3);
+}
+
+/* ═══════════════════════════════════════════
+   TABLE
+═══════════════════════════════════════════ */
+.table-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  transition: background var(--transition);
+}
+
+.table-header {
+  padding: 18px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.table-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.1rem;
+  letter-spacing: 0.05em;
+  color: var(--text);
+}
+
+.table-wrap { overflow-x: auto; }
+
+table { width: 100%; border-collapse: collapse; min-width: 520px; }
+
+th {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--text3);
+  padding: 12px 16px;
+  text-align: left;
+  background: var(--surface2);
+  white-space: nowrap;
+}
+
+td {
+  padding: 14px 16px;
+  font-size: 0.875rem;
+  border-top: 1px solid var(--border);
+  vertical-align: middle;
+  color: var(--text);
+}
+
+tr:hover td { background: rgba(255,255,255,0.02); }
+[data-theme="light"] tr:hover td { background: rgba(0,0,0,0.02); }
+
+/* ═══════════════════════════════════════════
+   BADGES
+═══════════════════════════════════════════ */
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.badge-pending   { background: rgba(255,201,71,0.15);  color: #ffc947; }
+.badge-resolved  { background: rgba(105,255,154,0.15); color: var(--accent3); }
+.badge-processing{ background: rgba(0,229,255,0.15);   color: var(--accent); }
+.badge-rejected  { background: rgba(255,77,109,0.15);  color: var(--accent2); }
+.badge-critical  { background: rgba(255,77,109,0.15);  color: var(--accent2); }
+.badge-high      { background: rgba(255,165,0,0.15);   color: orange; }
+.badge-normal    { background: rgba(105,255,154,0.15); color: var(--accent3); }
+
+.dept-tag {
+  font-size: 0.7rem;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: rgba(0,229,255,0.1);
+  color: var(--accent);
+  border: 1px solid rgba(0,229,255,0.18);
+  white-space: nowrap;
+  display: inline-block;
+}
+
+/* ═══════════════════════════════════════════
+   EMPTY STATE
+═══════════════════════════════════════════ */
+.empty-state {
+  text-align: center;
+  padding: 56px 24px;
+  color: var(--text3);
+}
+
+.empty-state .e-icon { font-size: 3rem; margin-bottom: 12px; }
+.empty-state p { font-size: 0.9rem; line-height: 1.5; }
+
+/* ═══════════════════════════════════════════
+   SPINNER
+═══════════════════════════════════════════ */
+.spinner {
+  display: inline-block;
+  width: 15px; height: 15px;
+  border: 2px solid rgba(0,0,0,0.2);
+  border-top-color: #000;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ═══════════════════════════════════════════
+   COMPLAINT FORM (page)
+═══════════════════════════════════════════ */
+.form-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 36px 32px;
+  max-width: 620px;
+  box-shadow: var(--shadow);
+  transition: background var(--transition);
+}
+
+.page-heading {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2rem;
+  letter-spacing: 0.04em;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.page-sub {
+  color: var(--text3);
+  font-size: 0.85rem;
+  margin-bottom: 28px;
+  line-height: 1.5;
+}
+
+/* ═══════════════════════════════════════════
+   SETTINGS PAGE
+═══════════════════════════════════════════ */
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+  max-width: 900px;
+}
+
+.settings-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 26px 24px;
+  transition: background var(--transition);
+}
+
+.settings-card-title {
+  font-weight: 700;
+  font-size: 0.95rem;
+  margin-bottom: 4px;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-card-desc {
+  font-size: 0.8rem;
+  color: var(--text3);
+  margin-bottom: 20px;
+  line-height: 1.5;
+}
+
+/* Toggle switch */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.toggle-row:first-of-type { border-top: none; }
+
+.toggle-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text2);
+}
+
+.toggle-sub {
+  font-size: 0.75rem;
+  color: var(--text3);
+  margin-top: 2px;
+}
+
+.toggle {
+  position: relative;
+  width: 44px; height: 24px;
+  flex-shrink: 0;
+}
+
+.toggle input { opacity: 0; width: 0; height: 0; }
+
+.toggle-slider {
+  position: absolute;
+  inset: 0;
+  background: var(--surface3);
+  border-radius: 24px;
+  cursor: pointer;
+  transition: background 0.2s;
+  border: 1px solid var(--border2);
+}
+
+.toggle-slider::before {
+  content: '';
+  position: absolute;
+  width: 18px; height: 18px;
+  left: 3px; top: 2px;
+  background: var(--text3);
+  border-radius: 50%;
+  transition: transform 0.2s, background 0.2s;
+}
+
+.toggle input:checked + .toggle-slider { background: var(--accent); border-color: var(--accent); }
+.toggle input:checked + .toggle-slider::before {
+  transform: translateX(19px);
+  background: #000;
+}
+
+/* Theme option buttons */
+.theme-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.theme-opt {
+  padding: 14px 12px;
+  border-radius: 10px;
+  border: 2px solid var(--border);
+  cursor: pointer;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: all 0.2s;
+  background: var(--surface2);
+  color: var(--text2);
+}
+
+.theme-opt:hover { border-color: var(--accent); color: var(--accent); }
+.theme-opt.active { border-color: var(--accent); color: var(--accent); background: var(--accent-glow); }
+
+/* Lang options */
+.lang-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.lang-opt {
+  padding: 12px;
+  border-radius: 10px;
+  border: 2px solid var(--border);
+  cursor: pointer;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: all 0.2s;
+  background: var(--surface2);
+  color: var(--text2);
+}
+
+.lang-opt:hover { border-color: var(--accent); color: var(--accent); }
+.lang-opt.active { border-color: var(--accent); color: var(--accent); background: var(--accent-glow); }
+
+/* Profile card */
+.profile-avatar {
+  width: 60px; height: 60px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), #006eff);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #000;
+  margin-bottom: 14px;
+  box-shadow: 0 0 20px rgba(0,229,255,0.3);
+}
+
+/* ═══════════════════════════════════════════
+   PULSE DOT
+═══════════════════════════════════════════ */
+.pulse-dot {
+  display: inline-block;
+  width: 7px; height: 7px;
+  background: var(--accent3);
+  border-radius: 50%;
+  margin-right: 6px;
+  animation: pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.65); }
+}
+
+/* ═══════════════════════════════════════════
+   QUICK ACTIONS (dashboard)
+═══════════════════════════════════════════ */
+.quick-actions {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+
+/* ═══════════════════════════════════════════
+   SECTION HEADER
+═══════════════════════════════════════════ */
+.section-header {
+  margin-bottom: 24px;
+}
+
+.section-header h1 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2.2rem;
+  letter-spacing: 0.04em;
+  color: var(--text);
+  line-height: 1;
+}
+
+.section-header p {
+  color: var(--text3);
+  font-size: 0.85rem;
+  margin-top: 5px;
+}
+
+/* ═══════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════ */
+@media (max-width: 768px) {
+  #sidebar { transform: translateX(-260px); box-shadow: none; }
+  #sidebar.open {
+    transform: translateX(0);
+    box-shadow: 4px 0 40px rgba(0,0,0,0.5);
+  }
+
+  #mainContent { margin-left: 0 !important; }
+
+  .page-section { padding: 20px 16px; }
+  .topbar { padding: 0 16px; }
+  .form-card { padding: 24px 18px; }
+  .auth-card { padding: 32px 24px; }
+  .settings-grid { grid-template-columns: 1fr; }
+}
+
+/* ═══════════════════════════════════════════
+   DIVIDER
+═══════════════════════════════════════════ */
+.divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+/* Complaint text truncate */
+.complaint-text {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text2);
+}
+
+/* ═══════════════════════════════════════════
+   NOTIFICATION TOAST
+═══════════════════════════════════════════ */
+#toast {
+  position: fixed;
+  bottom: 28px;
+  right: 28px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  padding: 14px 20px;
+  font-size: 0.875rem;
+  box-shadow: var(--shadow);
+  z-index: 999;
+  max-width: 320px;
+  transform: translateY(80px);
+  opacity: 0;
+  transition: all 0.35s cubic-bezier(.22,1,.36,1);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#toast.show { transform: translateY(0); opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════
+  AUTH SECTION
+════════════════════════════════════════ -->
+<div id="authWrapper">
+
+  <!-- LOGIN -->
+  <div id="loginPage" class="auth-page active" style="width:100%;display:flex;justify-content:center;">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="logo-icon">📡</div>
+        <div class="logo-text">Civic<span>Pulse</span></div>
+      </div>
+      <h2 id="t-welcome">Welcome Back</h2>
+      <p class="auth-sub" id="t-signin-sub">Sign in to track and manage your civic complaints.</p>
+
+      <div class="alert alert-error" id="loginError"></div>
+
+      <div class="field">
+        <label id="t-email-lbl">Email Address</label>
+        <input type="email" id="loginEmail" placeholder="you@example.com">
+      </div>
+      <div class="field">
+        <label id="t-pass-lbl">Password</label>
+        <input type="password" id="loginPassword" placeholder="••••••••" onkeydown="if(event.key==='Enter')handleLogin()">
+      </div>
+      <button class="btn btn-primary btn-full" onclick="handleLogin()" id="loginBtn" style="margin-top:4px;">
+        <span id="t-signin">Sign In</span>
+      </button>
+      <div class="link-row" id="t-no-acc">Don't have an account? <a onclick="showAuth('register')" id="t-create-one">Create one →</a></div>
+    </div>
+  </div>
+
+  <!-- REGISTER -->
+  <div id="registerPage" class="auth-page" style="width:100%;display:none;justify-content:center;">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="logo-icon">📡</div>
+        <div class="logo-text">Civic<span>Pulse</span></div>
+      </div>
+      <h2 id="t-create-acc">Create Account</h2>
+      <p class="auth-sub" id="t-reg-sub">Join CivicPulse and raise your voice effectively.</p>
+
+      <div class="alert alert-error" id="registerError"></div>
+      <div class="alert alert-success" id="registerSuccess"></div>
+
+      <div class="field">
+        <label id="t-name-lbl">Full Name</label>
+        <input type="text" id="regName" placeholder="John Doe">
+      </div>
+      <div class="field">
+        <label id="t-email-lbl2">Email Address</label>
+        <input type="email" id="regEmail" placeholder="you@example.com">
+      </div>
+      <div class="field">
+        <label id="t-pass-lbl2">Password</label>
+        <input type="password" id="regPassword" placeholder="Min 6 characters" onkeydown="if(event.key==='Enter')handleRegister()">
+      </div>
+      <button class="btn btn-primary btn-full" onclick="handleRegister()" id="regBtn" style="margin-top:4px;">
+        <span id="t-reg-btn">Create Account</span>
+      </button>
+      <div class="link-row" id="t-have-acc">Already have an account? <a onclick="showAuth('login')" id="t-signin-link">Sign in →</a></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ════════════════════════════════════════
+  APP SECTION
+════════════════════════════════════════ -->
+<div id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<div id="appWrapper">
+
+  <!-- SIDEBAR -->
+  <nav id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">📡</div>
+      <div class="logo-text">Civic<span>Pulse</span></div>
+    </div>
+
+    <div class="sidebar-user">
+      <div class="user-avatar" id="sideUserAvatar">U</div>
+      <div class="user-name" id="sideUserName">User</div>
+      <div class="user-email" id="sideUserEmail">user@email.com</div>
+    </div>
+
+    <div class="sidebar-nav">
+      <span class="nav-label" id="t-nav-main">Main</span>
+
+      <div class="nav-item active" onclick="showPage('dashboard')" id="nav-dashboard">
+        <span class="nav-icon">🏠</span>
+        <span id="t-nav-dash">Dashboard</span>
+      </div>
+
+      <div class="nav-item" onclick="showPage('submit')" id="nav-submit">
+        <span class="nav-icon">✍️</span>
+        <span id="t-nav-submit">New Complaint</span>
+      </div>
+
+      <span class="nav-label" id="t-nav-reports">Reports</span>
+
+      <div class="nav-item" onclick="showPage('history')" id="nav-history">
+        <span class="nav-icon">📋</span>
+        <span id="t-nav-history">Complaint History</span>
+        <span class="nav-badge" id="historyBadge" style="display:none;">0</span>
+      </div>
+
+      <span class="nav-label" id="t-nav-account">Account</span>
+
+      <div class="nav-item" onclick="showPage('settings')" id="nav-settings">
+        <span class="nav-icon">⚙️</span>
+        <span id="t-nav-settings">Settings</span>
+      </div>
+    </div>
+
+    <div class="sidebar-bottom">
+      <button class="logout-btn" onclick="handleLogout()">
+        <span>🚪</span>
+        <span id="t-logout">Logout</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <div id="mainContent">
+
+    <!-- TOP BAR -->
+    <div class="topbar">
+      <div class="hamburger" onclick="toggleSidebar()" id="hamburgerBtn" title="Toggle Menu">
+        <span></span><span></span><span></span>
+      </div>
+      <div class="topbar-title" id="topbarTitle">Dashboard</div>
+      <div class="topbar-actions">
+        <span style="font-size:0.75rem;color:var(--text3);"><span class="pulse-dot"></span><span id="t-online">Online</span></span>
+      </div>
+    </div>
+
+    <!-- ── DASHBOARD PAGE ── -->
+    <div class="page-section active" id="page-dashboard">
+      <div class="section-header">
+        <h1 id="t-dash-hello">Hello, <span id="dashName" style="color:var(--accent);">User</span> 👋</h1>
+        <p id="t-dash-sub">Here's an overview of your complaints.</p>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card total">
+          <div class="stat-num total" id="statTotal">0</div>
+          <div class="stat-label" id="t-stat-total">Total Complaints</div>
+        </div>
+        <div class="stat-card pending">
+          <div class="stat-num pending" id="statPending">0</div>
+          <div class="stat-label" id="t-stat-pending">Pending</div>
+        </div>
+        <div class="stat-card resolved">
+          <div class="stat-num resolved" id="statResolved">0</div>
+          <div class="stat-label" id="t-stat-resolved">Resolved</div>
+        </div>
+        <div class="stat-card rejected">
+          <div class="stat-num rejected" id="statRejected">0</div>
+          <div class="stat-label" id="t-stat-rejected">Rejected</div>
+        </div>
+      </div>
+
+      <div class="quick-actions">
+        <button class="btn btn-primary" onclick="showPage('submit')">
+          <span>✍️</span> <span id="t-new-complaint">New Complaint</span>
+        </button>
+        <button class="btn btn-ghost" onclick="loadAllData()">
+          <span>↻</span> <span id="t-refresh">Refresh</span>
+        </button>
+      </div>
+
+      <!-- Recent complaints -->
+      <div class="table-card">
+        <div class="table-header">
+          <span class="table-title" id="t-recent-complaints">Recent Complaints</span>
+          <button class="btn btn-ghost" style="padding:7px 14px;font-size:0.8rem;" onclick="showPage('history')" id="t-view-all">View All →</button>
+        </div>
+        <div class="table-wrap">
+          <div id="dashComplaintsContainer">
+            <div class="empty-state">
+              <div class="e-icon">📭</div>
+              <p id="t-no-complaints">No complaints yet. Submit one to get started.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SUBMIT COMPLAINT PAGE ── -->
+    <div class="page-section" id="page-submit">
+      <div class="section-header">
+        <h1 id="t-file-complaint">File a Complaint</h1>
+        <p id="t-file-sub">Describe your issue and we'll route it to the right authority instantly.</p>
+      </div>
+
+      <div class="form-card">
+        <div class="alert alert-error" id="complaintError"></div>
+        <div class="alert alert-success" id="complaintSuccess"></div>
+
+        <div class="field">
+          <label id="t-cname-lbl">Your Name</label>
+          <input type="text" id="cName" placeholder="Full name">
+        </div>
+        <div class="field">
+          <label id="t-cdesc-lbl">Complaint Description</label>
+          <textarea id="cText" placeholder="Describe your issue in detail…"></textarea>
+        </div>
+        <div class="field">
+          <label id="t-clang-lbl">Complaint Language</label>
+          <select id="cLang">
+            <option value="en">🇬🇧 English</option>
+            <option value="hi">🇮🇳 Hindi (हिन्दी)</option>
+            <option value="te">🏳️ Telugu (తెలుగు)</option>
+            <option value="ta">🏳️ Tamil (தமிழ்)</option>
+            <option value="bn">🏳️ Bengali (বাংলা)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label id="t-cloc-lbl">Location (City / Area)</label>
+          <input type="text" id="cLocation" placeholder="e.g. Delhi, Sector 14">
+        </div>
+
+        <div class="field">
+          <label id="t-cphoto-lbl">📷 Attach Photos (Optional)</label>
+          <div class="photo-upload-area" id="photoDropZone" onclick="document.getElementById('cPhotos').click()" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="handlePhotoDrop(event)">
+            <input type="file" id="cPhotos" accept="image/*" multiple style="display:none" onchange="handlePhotoSelect(event)">
+            <div class="photo-upload-inner" id="photoUploadPlaceholder">
+              <span style="font-size:2rem;">📸</span>
+              <p id="t-photo-hint">Click or drag &amp; drop photos here</p>
+              <p style="font-size:0.75rem;color:var(--text3);" id="t-photo-sub">Max 5 photos · JPG, PNG, WEBP</p>
+            </div>
+          </div>
+          <div class="photo-preview-grid" id="photoPreviewGrid"></div>
+        </div>
+
+        <button class="btn btn-primary btn-full" id="submitBtn" onclick="handleComplaint()">
+          <span id="t-submit-btn">Submit Complaint</span>
+        </button>
+        <button class="btn btn-ghost btn-full" style="margin-top:10px;" onclick="showPage('dashboard')">
+          <span id="t-back-dash">← Back to Dashboard</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ── COMPLAINT HISTORY PAGE ── -->
+    <div class="page-section" id="page-history">
+      <div class="section-header">
+        <h1 id="t-history-title">Complaint History</h1>
+        <p id="t-history-sub">Full record of all your submitted complaints.</p>
+      </div>
+
+      <!-- Filter bar -->
+      <div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;align-items:center;">
+        <select id="filterStatus" onchange="renderHistoryTable()" style="padding:9px 14px;background:var(--surface);border:1px solid var(--border);border-radius:9px;color:var(--text);font-family:'Outfit',sans-serif;font-size:0.85rem;outline:none;cursor:pointer;">
+          <option value="">All Status</option>
+          <option value="Pending">Pending</option>
+          <option value="Processing">Processing</option>
+          <option value="Resolved">Resolved</option>
+          <option value="Rejected">Rejected</option>
+        </select>
+        <select id="filterDept" onchange="renderHistoryTable()" style="padding:9px 14px;background:var(--surface);border:1px solid var(--border);border-radius:9px;color:var(--text);font-family:'Outfit',sans-serif;font-size:0.85rem;outline:none;cursor:pointer;">
+          <option value="">All Departments</option>
+        </select>
+        <button class="btn btn-ghost" style="padding:9px 14px;font-size:0.85rem;" onclick="loadAllData()">↻ <span id="t-hist-refresh">Refresh</span></button>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header">
+          <span class="table-title" id="t-all-complaints">All Complaints</span>
+          <span style="font-size:0.8rem;color:var(--text3);" id="histCount">0 records</span>
+        </div>
+        <div class="table-wrap">
+          <div id="historyContainer">
+            <div class="empty-state">
+              <div class="e-icon">📭</div>
+              <p id="t-hist-empty">No complaints found.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SETTINGS PAGE ── -->
+    <div class="page-section" id="page-settings">
+      <div class="section-header">
+        <h1 id="t-settings-title">Settings</h1>
+        <p id="t-settings-sub">Customize your CivicPulse experience.</p>
+      </div>
+
+      <div class="settings-grid">
+
+        <!-- Profile -->
+        <div class="settings-card">
+          <div class="settings-card-title">👤 <span id="t-profile">Profile</span></div>
+          <div class="settings-card-desc" id="t-profile-desc">Your account information.</div>
+          <div style="display:flex;align-items:center;gap:14px;padding:14px;background:var(--surface2);border-radius:12px;border:1px solid var(--border);">
+            <div class="profile-avatar" id="settingsAvatar">U</div>
+            <div>
+              <div style="font-weight:600;color:var(--text);" id="settingsName">User</div>
+              <div style="font-size:0.8rem;color:var(--text3);" id="settingsEmail">user@example.com</div>
+              <div style="font-size:0.75rem;color:var(--accent);margin-top:3px;" id="t-member-since">Member</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Appearance -->
+        <div class="settings-card">
+          <div class="settings-card-title">🎨 <span id="t-appearance">Appearance</span></div>
+          <div class="settings-card-desc" id="t-appearance-desc">Choose your preferred theme.</div>
+          <div class="theme-options">
+            <div class="theme-opt active" id="opt-dark" onclick="setTheme('dark')">
+              🌙 <span id="t-dark">Dark</span>
+            </div>
+            <div class="theme-opt" id="opt-light" onclick="setTheme('light')">
+              ☀️ <span id="t-light">Light</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Language / Translation -->
+        <div class="settings-card" style="grid-column: span 1;">
+          <div class="settings-card-title">🌐 <span id="t-language">Language & Translation</span></div>
+          <div class="settings-card-desc" id="t-lang-desc">Choose the app interface language.</div>
+          <div class="lang-options">
+            <div class="lang-opt active" id="opt-lang-en" onclick="setAppLang('en')">
+              🇬🇧 English
+            </div>
+            <div class="lang-opt" id="opt-lang-hi" onclick="setAppLang('hi')">
+              🇮🇳 हिन्दी
+            </div>
+          </div>
+        </div>
+
+        <!-- Notifications -->
+        <div class="settings-card">
+          <div class="settings-card-title">🔔 <span id="t-notifs">Notifications</span></div>
+          <div class="settings-card-desc" id="t-notifs-desc">Manage your notification preferences.</div>
+
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-label" id="t-status-notif">Status Updates</div>
+              <div class="toggle-sub" id="t-status-notif-sub">Get notified when status changes</div>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" checked id="togStatusNotif">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-label" id="t-email-notif">Email Notifications</div>
+              <div class="toggle-sub" id="t-email-notif-sub">Receive updates via email</div>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="togEmailNotif">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="settings-card">
+          <div class="settings-card-title" style="color:var(--accent2);">⚠️ <span id="t-account-actions">Account Actions</span></div>
+          <div class="settings-card-desc" id="t-account-desc">Manage your account data.</div>
+          <button class="btn btn-danger btn-full" style="margin-top:4px;" onclick="handleLogout()">
+            🚪 <span id="t-logout2">Logout</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /mainContent -->
+</div><!-- /appWrapper -->
+
+<!-- TOAST -->
+<div id="toast">
+  <span id="toastIcon">✅</span>
+  <span id="toastMsg">Done!</span>
+</div>
+
+<script>
+/* ══════════════════════════════════════════
+   CONFIG
+══════════════════════════════════════════ */
+const API = "http://127.0.0.1:5000";
+let currentUser = null;
+let allComplaints = [];
+let appLang = localStorage.getItem('civicLang') || 'en';
+let appTheme = localStorage.getItem('civicTheme') || 'dark';
+
+/* ══════════════════════════════════════════
+   TRANSLATIONS
+══════════════════════════════════════════ */
+const T = {
+  en: {
+    "t-welcome": "Welcome Back",
+    "t-signin-sub": "Sign in to track and manage your civic complaints.",
+    "t-email-lbl": "Email Address",
+    "t-pass-lbl": "Password",
+    "t-signin": "Sign In",
+    "t-no-acc": 'Don\'t have an account? <a onclick="showAuth(\'register\')" id="t-create-one">Create one →</a>',
+    "t-create-acc": "Create Account",
+    "t-reg-sub": "Join CivicPulse and raise your voice effectively.",
+    "t-email-lbl2": "Email Address",
+    "t-pass-lbl2": "Password",
+    "t-name-lbl": "Full Name",
+    "t-reg-btn": "Create Account",
+    "t-have-acc": 'Already have an account? <a onclick="showAuth(\'login\')" id="t-signin-link">Sign in →</a>',
+    "t-nav-main": "Main",
+    "t-nav-dash": "Dashboard",
+    "t-nav-submit": "New Complaint",
+    "t-nav-reports": "Reports",
+    "t-nav-history": "Complaint History",
+    "t-nav-account": "Account",
+    "t-nav-settings": "Settings",
+    "t-logout": "Logout",
+    "t-logout2": "Logout",
+    "t-online": "Online",
+    "t-dash-sub": "Here's an overview of your complaints.",
+    "t-stat-total": "Total Complaints",
+    "t-stat-pending": "Pending",
+    "t-stat-resolved": "Resolved",
+    "t-stat-rejected": "Rejected",
+    "t-new-complaint": "New Complaint",
+    "t-refresh": "Refresh",
+    "t-recent-complaints": "Recent Complaints",
+    "t-view-all": "View All →",
+    "t-no-complaints": "No complaints yet. Submit one to get started.",
+    "t-file-complaint": "File a Complaint",
+    "t-file-sub": "Describe your issue and we'll route it to the right authority instantly.",
+    "t-cname-lbl": "Your Name",
+    "t-cdesc-lbl": "Complaint Description",
+    "t-clang-lbl": "Complaint Language",
+    "t-cloc-lbl": "Location (City / Area)",
+    "t-cphoto-lbl": "📷 Attach Photos (Optional)",
+    "t-photo-hint": "Click or drag & drop photos here",
+    "t-photo-sub": "Max 5 photos · JPG, PNG, WEBP",
+    "t-submit-btn": "Submit Complaint",
+    "t-back-dash": "← Back to Dashboard",
+    "t-history-title": "Complaint History",
+    "t-history-sub": "Full record of all your submitted complaints.",
+    "t-hist-refresh": "Refresh",
+    "t-all-complaints": "All Complaints",
+    "t-hist-empty": "No complaints found.",
+    "t-settings-title": "Settings",
+    "t-settings-sub": "Customize your CivicPulse experience.",
+    "t-profile": "Profile",
+    "t-profile-desc": "Your account information.",
+    "t-member-since": "Member",
+    "t-appearance": "Appearance",
+    "t-appearance-desc": "Choose your preferred theme.",
+    "t-dark": "Dark",
+    "t-light": "Light",
+    "t-language": "Language & Translation",
+    "t-lang-desc": "Choose the app interface language.",
+    "t-notifs": "Notifications",
+    "t-notifs-desc": "Manage your notification preferences.",
+    "t-status-notif": "Status Updates",
+    "t-status-notif-sub": "Get notified when status changes",
+    "t-email-notif": "Email Notifications",
+    "t-email-notif-sub": "Receive updates via email",
+    "t-account-actions": "Account Actions",
+    "t-account-desc": "Manage your account data.",
+  },
+  hi: {
+    "t-welcome": "वापसी पर स्वागत है",
+    "t-signin-sub": "अपनी नागरिक शिकायतों को ट्रैक करने के लिए साइन इन करें।",
+    "t-email-lbl": "ईमेल पता",
+    "t-pass-lbl": "पासवर्ड",
+    "t-signin": "साइन इन करें",
+    "t-no-acc": 'खाता नहीं है? <a onclick="showAuth(\'register\')" id="t-create-one">बनाएं →</a>',
+    "t-create-acc": "खाता बनाएं",
+    "t-reg-sub": "CivicPulse से जुड़ें और अपनी आवाज़ उठाएं।",
+    "t-email-lbl2": "ईमेल पता",
+    "t-pass-lbl2": "पासवर्ड",
+    "t-name-lbl": "पूरा नाम",
+    "t-reg-btn": "खाता बनाएं",
+    "t-have-acc": 'पहले से खाता है? <a onclick="showAuth(\'login\')" id="t-signin-link">साइन इन करें →</a>',
+    "t-nav-main": "मुख्य",
+    "t-nav-dash": "डैशबोर्ड",
+    "t-nav-submit": "नई शिकायत",
+    "t-nav-reports": "रिपोर्ट",
+    "t-nav-history": "शिकायत इतिहास",
+    "t-nav-account": "खाता",
+    "t-nav-settings": "सेटिंग्स",
+    "t-logout": "लॉगआउट",
+    "t-logout2": "लॉगआउट",
+    "t-online": "ऑनलाइन",
+    "t-dash-sub": "आपकी शिकायतों का अवलोकन।",
+    "t-stat-total": "कुल शिकायतें",
+    "t-stat-pending": "लंबित",
+    "t-stat-resolved": "हल किया",
+    "t-stat-rejected": "अस्वीकृत",
+    "t-new-complaint": "नई शिकायत",
+    "t-refresh": "ताज़ा करें",
+    "t-recent-complaints": "हालिया शिकायतें",
+    "t-view-all": "सब देखें →",
+    "t-no-complaints": "अभी तक कोई शिकायत नहीं। एक दर्ज करें।",
+    "t-file-complaint": "शिकायत दर्ज करें",
+    "t-file-sub": "अपनी समस्या बताएं, हम इसे सही विभाग को भेजेंगे।",
+    "t-cname-lbl": "आपका नाम",
+    "t-cdesc-lbl": "शिकायत का विवरण",
+    "t-clang-lbl": "शिकायत की भाषा",
+    "t-cloc-lbl": "स्थान (शहर / क्षेत्र)",
+    "t-cphoto-lbl": "📷 फ़ोटो संलग्न करें (वैकल्पिक)",
+    "t-photo-hint": "यहाँ क्लिक करें या फ़ोटो खींचकर छोड़ें",
+    "t-photo-sub": "अधिकतम 5 फ़ोटो · JPG, PNG, WEBP",
+    "t-submit-btn": "शिकायत जमा करें",
+    "t-back-dash": "← डैशबोर्ड पर वापस",
+    "t-history-title": "शिकायत इतिहास",
+    "t-history-sub": "आपकी सभी दर्ज शिकायतों का पूरा रिकॉर्ड।",
+    "t-hist-refresh": "ताज़ा करें",
+    "t-all-complaints": "सभी शिकायतें",
+    "t-hist-empty": "कोई शिकायत नहीं मिली।",
+    "t-settings-title": "सेटिंग्स",
+    "t-settings-sub": "अपना CivicPulse अनुभव कस्टमाइज़ करें।",
+    "t-profile": "प्रोफ़ाइल",
+    "t-profile-desc": "आपकी खाता जानकारी।",
+    "t-member-since": "सदस्य",
+    "t-appearance": "रूप-रंग",
+    "t-appearance-desc": "अपनी पसंदीदा थीम चुनें।",
+    "t-dark": "डार्क",
+    "t-light": "लाइट",
+    "t-language": "भाषा और अनुवाद",
+    "t-lang-desc": "ऐप इंटरफ़ेस की भाषा चुनें।",
+    "t-notifs": "सूचनाएं",
+    "t-notifs-desc": "अपनी सूचना प्राथमिकताएं प्रबंधित करें।",
+    "t-status-notif": "स्टेटस अपडेट",
+    "t-status-notif-sub": "स्टेटस बदलने पर सूचना पाएं",
+    "t-email-notif": "ईमेल सूचनाएं",
+    "t-email-notif-sub": "ईमेल द्वारा अपडेट प्राप्त करें",
+    "t-account-actions": "खाता कार्रवाइयां",
+    "t-account-desc": "अपने खाते का डेटा प्रबंधित करें।",
+  }
+};
+
+/* ══════════════════════════════════════════
+   APPLY TRANSLATIONS
+══════════════════════════════════════════ */
+function applyTranslations() {
+  const lang = appLang;
+  const dict = T[lang] || T['en'];
+  for (const [id, val] of Object.entries(dict)) {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = val;
+  }
+  // Update topbar title
+  updateTopbarTitle();
+}
+
+/* ══════════════════════════════════════════
+   THEME
+══════════════════════════════════════════ */
+function setTheme(theme) {
+  appTheme = theme;
+  localStorage.setItem('civicTheme', theme);
+  document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('opt-dark').classList.toggle('active', theme === 'dark');
+  document.getElementById('opt-light').classList.toggle('active', theme === 'light');
+}
+
+function setAppLang(lang) {
+  appLang = lang;
+  localStorage.setItem('civicLang', lang);
+  document.getElementById('opt-lang-en').classList.toggle('active', lang === 'en');
+  document.getElementById('opt-lang-hi').classList.toggle('active', lang === 'hi');
+  applyTranslations();
+  showToast(lang === 'hi' ? '🇮🇳 हिंदी लागू हुई' : '🇬🇧 English applied', '✅');
+}
+
+/* ══════════════════════════════════════════
+   AUTH NAVIGATION
+══════════════════════════════════════════ */
+function showAuth(page) {
+  document.getElementById('loginPage').style.display = page === 'login' ? 'flex' : 'none';
+  document.getElementById('registerPage').style.display = page === 'register' ? 'flex' : 'none';
+}
+
+/* ══════════════════════════════════════════
+   SIDEBAR
+══════════════════════════════════════════ */
+let sidebarOpen = true;
+
+function toggleSidebar() {
+  if (window.innerWidth <= 768) {
+    // Mobile: overlay toggle
+    const sb = document.getElementById('sidebar');
+    const ov = document.getElementById('sidebarOverlay');
+    sb.classList.toggle('open');
+    ov.classList.toggle('show');
+  } else {
+    // Desktop: push content
+    sidebarOpen = !sidebarOpen;
+    const sb = document.getElementById('sidebar');
+    const mc = document.getElementById('mainContent');
+    sb.classList.toggle('collapsed', !sidebarOpen);
+    mc.classList.toggle('full', !sidebarOpen);
+  }
+}
+
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('show');
+}
+
+/* ══════════════════════════════════════════
+   PAGE NAVIGATION
+══════════════════════════════════════════ */
+const pageNames = {
+  dashboard: { en: 'Dashboard', hi: 'डैशबोर्ड' },
+  submit:    { en: 'New Complaint', hi: 'नई शिकायत' },
+  history:   { en: 'Complaint History', hi: 'शिकायत इतिहास' },
+  settings:  { en: 'Settings', hi: 'सेटिंग्स' },
+};
+
+function showPage(page) {
+  // Hide all sections
+  document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+  document.getElementById(`page-${page}`).classList.add('active');
+
+  // Update nav
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(`nav-${page}`)?.classList.add('active');
+
+  // Topbar title
+  updateTopbarTitle(page);
+
+  // Close mobile sidebar
+  closeSidebar();
+
+  // Load data if needed
+  if (page === 'history') renderHistoryTable();
+  if (page === 'settings') updateSettingsProfile();
+}
+
+function updateTopbarTitle(page) {
+  const activePage = page || [...document.querySelectorAll('.nav-item.active')][0]?.id?.replace('nav-', '') || 'dashboard';
+  const names = pageNames[activePage] || pageNames['dashboard'];
+  document.getElementById('topbarTitle').textContent = names[appLang] || names['en'];
+}
+
+/* ══════════════════════════════════════════
+   ALERTS
+══════════════════════════════════════════ */
+function showAlert(id, msg, type = 'error') {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.className = `alert alert-${type} show`;
+  el.textContent = msg;
+  setTimeout(() => el.classList.remove('show'), 4500);
+}
+
+function showToast(msg, icon = '✅') {
+  const toast = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  document.getElementById('toastIcon').textContent = icon;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 3000);
+}
+
+/* ══════════════════════════════════════════
+   REGISTER
+══════════════════════════════════════════ */
+async function handleRegister() {
+  const name     = document.getElementById('regName').value.trim();
+  const email    = document.getElementById('regEmail').value.trim();
+  const password = document.getElementById('regPassword').value;
+
+  if (!name || !email || !password)
+    return showAlert('registerError', appLang === 'hi' ? 'सभी फ़ील्ड आवश्यक हैं।' : 'All fields are required.');
+  if (password.length < 6)
+    return showAlert('registerError', appLang === 'hi' ? 'पासवर्ड कम से कम 6 अक्षर का होना चाहिए।' : 'Password must be at least 6 characters.');
+
+  const btn = document.getElementById('regBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>';
+
+  try {
+    const res = await fetch(`${API}/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, password })
+    });
+    const data = await res.json();
+    if (!res.ok) return showAlert('registerError', data.error || 'Registration failed.');
+    showAlert('registerSuccess', appLang === 'hi' ? '✅ खाता बना! लॉगिन पर जाएं…' : '✅ Account created! Redirecting…', 'success');
+    setTimeout(() => showAuth('login'), 1600);
+  } catch {
+    showAlert('registerError', appLang === 'hi' ? 'सर्वर उपलब्ध नहीं है।' : 'Server unreachable. Is Flask running?');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<span id="t-reg-btn">${T[appLang]['t-reg-btn']}</span>`;
+  }
+}
+
+/* ══════════════════════════════════════════
+   LOGIN
+══════════════════════════════════════════ */
+async function handleLogin() {
+  const email    = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+
+  if (!email || !password)
+    return showAlert('loginError', appLang === 'hi' ? 'ईमेल और पासवर्ड आवश्यक हैं।' : 'Please enter email and password.');
+
+  const btn = document.getElementById('loginBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>';
+
+  try {
+    const res = await fetch(`${API}/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    const data = await res.json();
+    if (!res.ok) return showAlert('loginError', data.error || 'Login failed.');
+
+    currentUser = data.user;
+    enterApp();
+  } catch {
+    showAlert('loginError', appLang === 'hi' ? 'सर्वर उपलब्ध नहीं है।' : 'Server unreachable. Is Flask running?');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<span id="t-signin">${T[appLang]['t-signin']}</span>`;
+  }
+}
+
+/* ══════════════════════════════════════════
+   ENTER APP
+══════════════════════════════════════════ */
+function enterApp() {
+  document.getElementById('authWrapper').style.display = 'none';
+  document.getElementById('appWrapper').classList.add('active');
+
+  // Set user info
+  const firstName = currentUser.name.split(' ')[0];
+  const initials  = currentUser.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+
+  document.getElementById('dashName').textContent = firstName;
+  document.getElementById('sideUserName').textContent = currentUser.name;
+  document.getElementById('sideUserEmail').textContent = currentUser.email;
+  document.getElementById('sideUserAvatar').textContent = initials;
+
+  showPage('dashboard');
+  loadAllData();
+}
+
+/* ══════════════════════════════════════════
+   LOGOUT
+══════════════════════════════════════════ */
+function handleLogout() {
+  currentUser = null;
+  allComplaints = [];
+  document.getElementById('appWrapper').classList.remove('active');
+  document.getElementById('authWrapper').style.display = 'flex';
+  showAuth('login');
+}
+
+/* ══════════════════════════════════════════
+   LOAD DATA
+══════════════════════════════════════════ */
+async function loadAllData() {
+  if (!currentUser) return;
+  try {
+    const [compRes, statsRes] = await Promise.all([
+      fetch(`${API}/complaints/${currentUser.id}`),
+      fetch(`${API}/stats/${currentUser.id}`)
+    ]);
+    const compData  = await compRes.json();
+    const statsData = await statsRes.json();
+
+    allComplaints = compData.complaints || [];
+
+    // Stats
+    document.getElementById('statTotal').textContent   = statsData.total   || 0;
+    document.getElementById('statPending').textContent = statsData.pending  || 0;
+    document.getElementById('statResolved').textContent= statsData.resolved || 0;
+    document.getElementById('statRejected').textContent= allComplaints.filter(c => c.status === 'Rejected').length;
+
+    // Badge
+    const pendingCount = statsData.pending || 0;
+    const badge = document.getElementById('historyBadge');
+    if (pendingCount > 0) {
+      badge.style.display = 'inline-block';
+      badge.textContent = pendingCount;
+    } else {
+      badge.style.display = 'none';
+    }
+
+    // Department filter
+    const depts = [...new Set(allComplaints.map(c => c.department).filter(Boolean))];
+    const deptSel = document.getElementById('filterDept');
+    const curVal = deptSel.value;
+    deptSel.innerHTML = `<option value="">${appLang === 'hi' ? 'सभी विभाग' : 'All Departments'}</option>` +
+      depts.map(d => `<option value="${d}">${d}</option>`).join('');
+    deptSel.value = curVal;
+
+    renderDashTable();
+    renderHistoryTable();
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+/* ══════════════════════════════════════════
+   RENDER DASH TABLE (last 5)
+══════════════════════════════════════════ */
+function renderDashTable() {
+  const container = document.getElementById('dashComplaintsContainer');
+  const recent = allComplaints.slice(0, 5);
+  if (!recent.length) {
+    container.innerHTML = `<div class="empty-state"><div class="e-icon">📭</div><p>${T[appLang]['t-no-complaints']}</p></div>`;
+    return;
+  }
+  container.innerHTML = buildTable(recent);
+}
+
+/* ══════════════════════════════════════════
+   RENDER HISTORY TABLE (filtered)
+══════════════════════════════════════════ */
+function renderHistoryTable() {
+  const statusF = document.getElementById('filterStatus')?.value || '';
+  const deptF   = document.getElementById('filterDept')?.value   || '';
+
+  let filtered = allComplaints.filter(c => {
+    if (statusF && c.status !== statusF) return false;
+    if (deptF   && c.department !== deptF) return false;
+    return true;
+  });
+
+  document.getElementById('histCount').textContent = `${filtered.length} ${appLang === 'hi' ? 'रिकॉर्ड' : 'records'}`;
+
+  const container = document.getElementById('historyContainer');
+  if (!filtered.length) {
+    container.innerHTML = `<div class="empty-state"><div class="e-icon">📭</div><p>${T[appLang]['t-hist-empty']}</p></div>`;
+    return;
+  }
+  container.innerHTML = buildTable(filtered);
+}
+
+/* ══════════════════════════════════════════
+   BUILD TABLE HTML
+══════════════════════════════════════════ */
+function buildTable(items) {
+  return `
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>${appLang === 'hi' ? 'शिकायत' : 'Complaint'}</th>
+          <th>${appLang === 'hi' ? 'फ़ोटो' : 'Photos'}</th>
+          <th>${appLang === 'hi' ? 'विभाग' : 'Department'}</th>
+          <th>${appLang === 'hi' ? 'प्राथमिकता' : 'Priority'}</th>
+          <th>${appLang === 'hi' ? 'स्थिति' : 'Status'}</th>
+          <th>${appLang === 'hi' ? 'तारीख' : 'Date'}</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${items.map((c, i) => {
+          let photosHtml = '<span style="color:var(--text3);font-size:0.75rem;">—</span>';
+          if (c.photos) {
+            try {
+              const arr = JSON.parse(c.photos);
+              if (arr.length) {
+                photosHtml = `<div style="display:flex;gap:4px;flex-wrap:wrap;">
+                  ${arr.map((src, pi) => `
+                    <img src="${src}" onclick="openPhotoModal(${JSON.stringify(arr)},${pi})"
+                      style="width:36px;height:36px;object-fit:cover;border-radius:6px;cursor:pointer;border:1px solid var(--border2);"
+                      title="View photo ${pi+1}">
+                  `).join('')}
+                </div>`;
+              }
+            } catch(e) {}
+          }
+          return `
+          <tr>
+            <td style="color:var(--text3);font-size:0.75rem;">${String(i + 1).padStart(2, '0')}</td>
+            <td><div class="complaint-text" title="${c.complaint}">${c.complaint}</div></td>
+            <td>${photosHtml}</td>
+            <td><span class="dept-tag">${c.department || '—'}</span></td>
+            <td><span class="badge badge-${(c.priority||'normal').toLowerCase()}">${c.priority || 'Normal'}</span></td>
+            <td><span class="badge badge-${(c.status||'pending').toLowerCase()}">${c.status || 'Pending'}</span></td>
+            <td style="color:var(--text3);font-size:0.78rem;white-space:nowrap;">${formatDate(c.created_at)}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+}
+
+/* ══════════════════════════════════════════
+   SUBMIT COMPLAINT
+══════════════════════════════════════════ */
+/* ══════════════════════════════════════════
+   PHOTO UPLOAD HELPERS
+══════════════════════════════════════════ */
+let selectedPhotos = []; // Array of { file, dataUrl }
+
+function handlePhotoSelect(event) {
+  addPhotos(Array.from(event.target.files));
+  event.target.value = ''; // reset so same file can be re-added
+}
+
+function handlePhotoDrop(event) {
+  event.preventDefault();
+  document.getElementById('photoDropZone').classList.remove('drag-over');
+  const files = Array.from(event.dataTransfer.files).filter(f => f.type.startsWith('image/'));
+  addPhotos(files);
+}
+
+function addPhotos(files) {
+  const remaining = 5 - selectedPhotos.length;
+  files.slice(0, remaining).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      selectedPhotos.push({ file, dataUrl: e.target.result });
+      renderPhotoPreviews();
+    };
+    reader.readAsDataURL(file);
+  });
+  if (files.length > remaining) {
+    showToast(appLang === 'hi' ? '⚠️ अधिकतम 5 फ़ोटो अनुमत हैं।' : '⚠️ Max 5 photos allowed.');
+  }
+}
+
+function removePhoto(idx) {
+  selectedPhotos.splice(idx, 1);
+  renderPhotoPreviews();
+}
+
+function renderPhotoPreviews() {
+  const grid = document.getElementById('photoPreviewGrid');
+  const placeholder = document.getElementById('photoUploadPlaceholder');
+  grid.innerHTML = '';
+  if (selectedPhotos.length === 0) {
+    placeholder.style.display = 'flex';
+    return;
+  }
+  placeholder.style.display = 'none';
+  selectedPhotos.forEach((p, i) => {
+    const div = document.createElement('div');
+    div.className = 'photo-thumb';
+    div.innerHTML = `
+      <img src="${p.dataUrl}" alt="photo ${i+1}">
+      <button class="remove-photo" onclick="removePhoto(${i})" title="Remove">✕</button>
+    `;
+    grid.appendChild(div);
+  });
+  // count badge
+  const badge = document.createElement('div');
+  badge.style.gridColumn = '1 / -1';
+  badge.innerHTML = `<span class="photo-count-badge">${selectedPhotos.length}/5 photo${selectedPhotos.length > 1 ? 's' : ''} added</span>`;
+  grid.appendChild(badge);
+}
+
+function clearPhotos() {
+  selectedPhotos = [];
+  renderPhotoPreviews();
+}
+
+async function handleComplaint() {
+  const name      = document.getElementById('cName').value.trim();
+  const complaint = document.getElementById('cText').value.trim();
+  const language  = document.getElementById('cLang').value;
+  const location  = document.getElementById('cLocation').value.trim();
+
+  if (!name || !complaint)
+    return showAlert('complaintError', appLang === 'hi' ? 'नाम और शिकायत विवरण आवश्यक हैं।' : 'Name and complaint text are required.');
+  if (complaint.length < 10)
+    return showAlert('complaintError', appLang === 'hi' ? 'शिकायत बहुत छोटी है। कृपया विस्तार से बताएं।' : 'Complaint is too short. Please describe in detail.');
+
+  const btn = document.getElementById('submitBtn');
+  btn.innerHTML = '<span class="spinner"></span>';
+  btn.disabled = true;
+
+  try {
+    const photos = selectedPhotos.map(p => p.dataUrl); // base64 data URLs
+    const res = await fetch(`${API}/submit_complaint`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, complaint, language, location, user_id: currentUser?.id, photos })
+    });
+    const data = await res.json();
+    if (!res.ok) return showAlert('complaintError', data.error || 'Submission failed.');
+
+    showAlert('complaintSuccess',
+      appLang === 'hi'
+        ? `✅ ${data.department} को भेजा गया${data.translated ? ' | अनुवादित ✓' : ''}`
+        : `✅ Routed to: ${data.department}${data.translated ? ' | Translated ✓' : ''}`,
+      'success');
+
+    document.getElementById('cText').value = '';
+    document.getElementById('cLocation').value = '';
+    clearPhotos();
+
+    showToast(appLang === 'hi' ? '✅ शिकायत दर्ज की गई!' : '✅ Complaint submitted!');
+    setTimeout(() => { showPage('dashboard'); loadAllData(); }, 2000);
+  } catch {
+    showAlert('complaintError', appLang === 'hi' ? 'सर्वर उपलब्ध नहीं है।' : 'Server unreachable. Is Flask running?');
+  } finally {
+    btn.innerHTML = `<span>${T[appLang]['t-submit-btn']}</span>`;
+    btn.disabled = false;
+  }
+}
+
+/* ══════════════════════════════════════════
+   SETTINGS - UPDATE PROFILE
+══════════════════════════════════════════ */
+function updateSettingsProfile() {
+  if (!currentUser) return;
+  const initials = currentUser.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+  document.getElementById('settingsAvatar').textContent = initials;
+  document.getElementById('settingsName').textContent   = currentUser.name;
+  document.getElementById('settingsEmail').textContent  = currentUser.email;
+}
+
+/* ══════════════════════════════════════════
+   DATE FORMAT
+══════════════════════════════════════════ */
+function formatDate(str) {
+  if (!str) return '—';
+  const d = new Date(str);
+  return d.toLocaleDateString(appLang === 'hi' ? 'hi-IN' : 'en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+/* ══════════════════════════════════════════
+   INIT
+══════════════════════════════════════════ */
+(function init() {
+  // Apply saved theme & lang
+  setTheme(appTheme);
+  document.getElementById(`opt-lang-${appLang}`)?.classList.add('active');
+  document.getElementById(`opt-lang-${appLang === 'en' ? 'hi' : 'en'}`)?.classList.remove('active');
+  applyTranslations();
+
+  // Handle window resize for sidebar
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 768) {
+      document.getElementById('sidebarOverlay').classList.remove('show');
+    }
+  });
+})();
+</script>
+<!-- Photo Lightbox Modal -->
+<div id="photoModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.92);align-items:center;justify-content:center;flex-direction:column;gap:16px;">
+  <button onclick="closePhotoModal()" style="position:absolute;top:18px;right:22px;background:none;border:none;color:#fff;font-size:2rem;cursor:pointer;line-height:1;">✕</button>
+  <div style="display:flex;align-items:center;gap:16px;">
+    <button id="modalPrev" onclick="shiftPhoto(-1)" style="background:rgba(255,255,255,0.1);border:none;color:#fff;font-size:1.6rem;padding:10px 16px;border-radius:50%;cursor:pointer;">‹</button>
+    <img id="modalImg" src="" style="max-width:80vw;max-height:72vh;border-radius:14px;box-shadow:0 8px 48px rgba(0,0,0,0.8);object-fit:contain;">
+    <button id="modalNext" onclick="shiftPhoto(1)" style="background:rgba(255,255,255,0.1);border:none;color:#fff;font-size:1.6rem;padding:10px 16px;border-radius:50%;cursor:pointer;">›</button>
+  </div>
+  <div id="modalDots" style="display:flex;gap:8px;"></div>
+</div>
+
+<style>
+#photoModal.open { display: flex !important; }
+</style>
+
+<script>
+let _modalPhotos = [], _modalIdx = 0;
+
+function openPhotoModal(photos, idx) {
+  _modalPhotos = photos;
+  _modalIdx = idx;
+  updateModal();
+  document.getElementById('photoModal').classList.add('open');
+  document.addEventListener('keydown', _modalKeyHandler);
+}
+
+function closePhotoModal() {
+  document.getElementById('photoModal').classList.remove('open');
+  document.removeEventListener('keydown', _modalKeyHandler);
+}
+
+function _modalKeyHandler(e) {
+  if (e.key === 'ArrowLeft')  shiftPhoto(-1);
+  if (e.key === 'ArrowRight') shiftPhoto(1);
+  if (e.key === 'Escape')     closePhotoModal();
+}
+
+function shiftPhoto(dir) {
+  _modalIdx = (_modalIdx + dir + _modalPhotos.length) % _modalPhotos.length;
+  updateModal();
+}
+
+function updateModal() {
+  document.getElementById('modalImg').src = _modalPhotos[_modalIdx];
+  const dots = document.getElementById('modalDots');
+  dots.innerHTML = _modalPhotos.map((_, i) =>
+    `<span style="width:8px;height:8px;border-radius:50%;background:${i===_modalIdx?'var(--accent)':'rgba(255,255,255,0.3)'};display:inline-block;cursor:pointer;" onclick="(_modalIdx=${i},updateModal())"></span>`
+  ).join('');
+  document.getElementById('modalPrev').style.visibility = _modalPhotos.length > 1 ? 'visible' : 'hidden';
+  document.getElementById('modalNext').style.visibility = _modalPhotos.length > 1 ? 'visible' : 'hidden';
+}
+</script>
+
+</body>
+</html>
